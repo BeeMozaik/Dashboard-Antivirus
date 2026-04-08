@@ -6,7 +6,7 @@ import {
   ChevronRight, Save, RotateCcw, Trash2,
   Zap, Activity, Globe, Database,
   Monitor, Server, Laptop, Info,
-  CheckCircle2, AlertCircle, Clock,
+  CheckCircle2, AlertCircle, Clock, XCircle,
   Filter, MoreVertical, ExternalLink,
   Smartphone, HardDrive, Wifi, Cpu
 } from 'lucide-react';
@@ -15,10 +15,11 @@ import Sidebar from '../components/Sidebar';
 import { useAppContext, Policy } from '../contexts/AppContext';
 
 export default function Policies() {
-  const { policies, updatePolicy } = useAppContext();
+  const { policies, updatePolicy, createPolicy } = useAppContext();
   const [selectedPolicyId, setSelectedPolicyId] = React.useState<string>(policies[0]?.id || '');
   const [activeTab, setActiveTab] = React.useState<'settings' | 'assignments' | 'compliance'>('settings');
   const [moduleTab, setModuleTab] = React.useState<'malware' | 'firewall' | 'edr' | 'device'>('malware');
+  const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
 
   const selectedPolicy = policies.find(p => p.id === selectedPolicyId);
 
@@ -30,6 +31,51 @@ export default function Policies() {
         [setting]: !selectedPolicy.settings[setting]
       }
     });
+  };
+
+  const handleValueChange = (setting: keyof Policy['settings'], value: any) => {
+    if (!selectedPolicy) return;
+    updatePolicy(selectedPolicyId, {
+      settings: {
+        ...selectedPolicy.settings,
+        [setting]: value
+      }
+    });
+  };
+
+  const getModuleSettings = () => {
+    switch (moduleTab) {
+      case 'malware':
+        return [
+          { id: 'antiMalware', label: 'Real-time Scan', desc: 'Monitor file system activity for malicious patterns.' },
+          { id: 'heuristicAnalysis', label: 'Heuristic Analysis', desc: 'Detect unknown threats based on suspicious behavior.' },
+          { id: 'webProtection', label: 'Web Protection', desc: 'Block access to known malicious URLs and phishing sites.' },
+          { id: 'downloadScanning', label: 'Download Scanning', desc: 'Scan files immediately after download completes.' },
+        ];
+      case 'firewall':
+        return [
+          { id: 'firewall', label: 'Network Firewall', desc: 'Control inbound and outbound network traffic.' },
+          { id: 'firewallStealthMode', label: 'Stealth Mode', desc: 'Make the endpoint invisible to unauthorized network probes.' },
+          { id: 'blockIncoming', label: 'Block All Incoming', desc: 'Strictly deny all unsolicited inbound connections.' },
+          { id: 'allowCommonPorts', label: 'Allow Common Ports', desc: 'Permit traffic for HTTP, HTTPS, and DNS by default.' },
+        ];
+      case 'edr':
+        return [
+          { id: 'edr', label: 'EDR Agent', desc: 'Enable advanced endpoint detection and response capabilities.' },
+          { id: 'behavioralMonitoring', label: 'Behavioral Monitoring', desc: 'Track process execution and memory injection attempts.' },
+          { id: 'processIsolation', label: 'Process Isolation', desc: 'Run suspicious processes in a restricted sandbox environment.' },
+          { id: 'networkSandboxing', label: 'Network Sandboxing', desc: 'Intercept and analyze suspicious network payloads.' },
+        ];
+      case 'device':
+        return [
+          { id: 'deviceControl', label: 'Device Control', desc: 'Manage access to external peripherals and storage.' },
+          { id: 'blockUsb', label: 'Block USB Storage', desc: 'Prevent connection of unauthorized USB mass storage devices.' },
+          { id: 'readOnlyUsb', label: 'Read-Only Mode', desc: 'Allow reading from USB devices but prevent data exfiltration.' },
+          { id: 'allowEncryptedOnly', label: 'Encrypted Only', desc: 'Only permit connection of hardware-encrypted storage.' },
+        ];
+      default:
+        return [];
+    }
   };
 
   return (
@@ -51,7 +97,10 @@ export default function Policies() {
           </div>
           
           <div className="flex items-center gap-4">
-            <button className="px-4 py-2 bg-primary text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-primary/80 transition-all flex items-center gap-2 shadow-lg shadow-primary/20">
+            <button 
+              onClick={() => setIsCreateModalOpen(true)}
+              className="px-4 py-2 bg-primary text-white rounded-xl text-xs font-black uppercase tracking-widest hover:bg-primary/80 transition-all flex items-center gap-2 shadow-lg shadow-primary/20"
+            >
               <Plus className="w-4 h-4" />
               Create New Policy
             </button>
@@ -201,22 +250,21 @@ export default function Policies() {
                             <div className="p-6 rounded-3xl border border-white/5 bg-white/[0.02]">
                               <div className="flex justify-between items-center mb-6">
                                 <div>
-                                  <h4 className="text-lg font-black uppercase tracking-tight">Core Protection</h4>
-                                  <p className="text-[10px] text-muted uppercase font-bold tracking-widest">Essential security modules</p>
+                                  <h4 className="text-lg font-black uppercase tracking-tight">
+                                    {moduleTab === 'malware' ? 'Malware Protection' : 
+                                     moduleTab === 'firewall' ? 'Network Security' :
+                                     moduleTab === 'edr' ? 'Advanced Detection' : 'Peripheral Control'}
+                                  </h4>
+                                  <p className="text-[10px] text-muted uppercase font-bold tracking-widest">Configure module-specific settings</p>
                                 </div>
                                 <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-green-500/10 border border-green-500/20">
                                   <div className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                                  <span className="text-[8px] font-black text-green-500 uppercase tracking-widest">Recommended</span>
+                                  <span className="text-[8px] font-black text-green-500 uppercase tracking-widest">Active</span>
                                 </div>
                               </div>
 
                               <div className="space-y-4">
-                                {[
-                                  { id: 'antiMalware', label: 'Real-time Scan', desc: 'Monitor file system activity for malicious patterns.' },
-                                  { id: 'firewall', label: 'Network Firewall', desc: 'Control inbound and outbound network traffic.' },
-                                  { id: 'edr', label: 'Behavioral Analysis', desc: 'Detect suspicious process behavior and lateral movement.' },
-                                  { id: 'webProtection', label: 'Web Protection', desc: 'Block access to known malicious URLs and phishing sites.' },
-                                ].map(setting => (
+                                {getModuleSettings().map(setting => (
                                   <div key={setting.id} className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.02] border border-white/5 hover:bg-white/[0.04] transition-all group">
                                     <div className="flex-grow pr-8">
                                       <div className="text-sm font-black uppercase tracking-tight mb-1">{setting.label}</div>
@@ -239,26 +287,90 @@ export default function Policies() {
                               </div>
                             </div>
 
-                            <div className="p-6 rounded-3xl border border-white/5 bg-white/[0.02]">
-                              <h4 className="text-lg font-black uppercase tracking-tight mb-6">Advanced Options</h4>
-                              <div className="space-y-4">
-                                <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
-                                  <div className="flex justify-between items-center mb-4">
-                                    <span className="text-xs font-black uppercase tracking-widest">Scan Sensitivity</span>
-                                    <span className="text-xs font-black text-primary uppercase tracking-widest">Aggressive</span>
-                                  </div>
-                                  <div className="h-2 bg-white/5 rounded-full overflow-hidden flex">
-                                    <div className="w-1/3 h-full bg-primary/20 border-r border-black/20" />
-                                    <div className="w-1/3 h-full bg-primary/60 border-r border-black/20" />
-                                    <div className="w-1/3 h-full bg-primary" />
-                                  </div>
-                                  <div className="flex justify-between mt-2">
-                                    <span className="text-[8px] text-muted uppercase font-black tracking-widest">Balanced</span>
-                                    <span className="text-[8px] text-muted uppercase font-black tracking-widest">Strict</span>
+                            {moduleTab === 'malware' && (
+                              <div className="p-6 rounded-3xl border border-white/5 bg-white/[0.02]">
+                                <h4 className="text-lg font-black uppercase tracking-tight mb-6">Scan Sensitivity</h4>
+                                <div className="space-y-4">
+                                  <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
+                                    <div className="flex justify-between items-center mb-4">
+                                      <span className="text-xs font-black uppercase tracking-widest">Detection Level</span>
+                                      <span className="text-xs font-black text-primary uppercase tracking-widest">{selectedPolicy.settings.antiMalwareSensitivity}</span>
+                                    </div>
+                                    <div className="h-2 bg-white/5 rounded-full overflow-hidden flex cursor-pointer">
+                                      {['Low', 'Medium', 'High', 'Aggressive'].map((level, idx) => (
+                                        <div 
+                                          key={level}
+                                          onClick={() => handleValueChange('antiMalwareSensitivity', level)}
+                                          className={cn(
+                                            "flex-grow h-full border-r border-black/20 transition-all",
+                                            ['Low', 'Medium', 'High', 'Aggressive'].indexOf(selectedPolicy.settings.antiMalwareSensitivity) >= idx
+                                              ? "bg-primary" : "bg-primary/10 hover:bg-primary/30"
+                                          )}
+                                        />
+                                      ))}
+                                    </div>
+                                    <div className="flex justify-between mt-2">
+                                      <span className="text-[8px] text-muted uppercase font-black tracking-widest">Performance</span>
+                                      <span className="text-[8px] text-muted uppercase font-black tracking-widest">Security</span>
+                                    </div>
                                   </div>
                                 </div>
                               </div>
-                            </div>
+                            )}
+
+                            {moduleTab === 'firewall' && (
+                              <div className="p-6 rounded-3xl border border-white/5 bg-white/[0.02]">
+                                <h4 className="text-lg font-black uppercase tracking-tight mb-6">Default Actions</h4>
+                                <div className="grid grid-cols-2 gap-4">
+                                  <button className="p-4 rounded-2xl bg-primary/10 border border-primary/20 text-left group transition-all hover:bg-primary/20">
+                                    <div className="text-[10px] font-black text-primary uppercase tracking-widest mb-1">Inbound</div>
+                                    <div className="text-sm font-black uppercase tracking-tight">Deny All</div>
+                                  </button>
+                                  <button className="p-4 rounded-2xl bg-white/5 border border-white/10 text-left group transition-all hover:bg-white/10">
+                                    <div className="text-[10px] font-black text-muted uppercase tracking-widest mb-1">Outbound</div>
+                                    <div className="text-sm font-black uppercase tracking-tight">Allow All</div>
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+
+                            {moduleTab === 'edr' && (
+                              <div className="p-6 rounded-3xl border border-white/5 bg-white/[0.02]">
+                                <h4 className="text-lg font-black uppercase tracking-tight mb-6">EDR Intelligence</h4>
+                                <div className="space-y-4">
+                                  <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
+                                    <div className="flex justify-between items-center mb-2">
+                                      <span className="text-[10px] font-black text-muted uppercase tracking-widest">Telemetry Retention</span>
+                                      <span className="text-xs font-black text-primary uppercase tracking-widest">30 Days</span>
+                                    </div>
+                                    <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                                      <div className="w-1/3 h-full bg-primary" />
+                                    </div>
+                                  </div>
+                                  <div className="flex items-center justify-between p-4 rounded-2xl bg-white/[0.02] border border-white/5">
+                                    <span className="text-[10px] font-black text-muted uppercase tracking-widest">Cloud Sandbox Analysis</span>
+                                    <div className="px-2 py-1 rounded-lg bg-green-500/10 text-[8px] font-black text-green-500 uppercase tracking-widest">Enabled</div>
+                                  </div>
+                                </div>
+                              </div>
+                            )}
+
+                            {moduleTab === 'device' && (
+                              <div className="p-6 rounded-3xl border border-white/5 bg-white/[0.02]">
+                                <h4 className="text-lg font-black uppercase tracking-tight mb-6">Allowed Peripherals</h4>
+                                <div className="space-y-2">
+                                  {['Logitech MX Master', 'Apple Magic Keyboard', 'Dell WD19 Dock'].map(device => (
+                                    <div key={device} className="flex items-center justify-between p-3 rounded-xl bg-white/5 border border-white/5">
+                                      <span className="text-[10px] font-bold text-muted">{device}</span>
+                                      <CheckCircle2 className="w-3 h-3 text-green-500" />
+                                    </div>
+                                  ))}
+                                  <button className="w-full py-2 border border-dashed border-white/10 rounded-xl text-[8px] font-black uppercase tracking-widest text-muted hover:text-white transition-all">
+                                    Whitelist New Device
+                                  </button>
+                                </div>
+                              </div>
+                            )}
                           </div>
 
                           <div className="space-y-6">
@@ -440,6 +552,313 @@ export default function Policies() {
           </div>
         </div>
       </main>
+
+      {/* Create Policy Modal */}
+      <AnimatePresence>
+        {isCreateModalOpen && (
+          <CreatePolicyModal 
+            onClose={() => setIsCreateModalOpen(false)} 
+            onCreate={(p) => {
+              createPolicy(p);
+              setIsCreateModalOpen(false);
+            }} 
+          />
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+interface CreatePolicyModalProps {
+  onClose: () => void;
+  onCreate: (policy: Omit<Policy, 'id' | 'lastModified' | 'assignedEndpoints'>) => void;
+}
+
+function CreatePolicyModal({ onClose, onCreate }: CreatePolicyModalProps) {
+  const [step, setStep] = React.useState(1);
+  const [formData, setFormData] = React.useState({
+    name: '',
+    description: '',
+    type: 'Workstation' as Policy['type'],
+    status: 'Draft' as Policy['status'],
+    settings: {
+      antiMalware: true,
+      antiMalwareSensitivity: 'High',
+      realTimeScan: true,
+      heuristicAnalysis: true,
+      firewall: true,
+      firewallStealthMode: true,
+      blockIncoming: false,
+      allowCommonPorts: true,
+      edr: true,
+      behavioralMonitoring: true,
+      processIsolation: false,
+      networkSandboxing: true,
+      deviceControl: false,
+      blockUsb: false,
+      readOnlyUsb: true,
+      allowEncryptedOnly: true,
+      webProtection: true,
+      phishingProtection: true,
+      maliciousUrlBlocking: true,
+      downloadScanning: true
+    }
+  });
+
+  const handleNext = () => setStep(s => s + 1);
+  const handleBack = () => setStep(s => s - 1);
+
+  const isStep1Valid = formData.name.length > 0 && formData.description.length > 0;
+
+  return (
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+      <motion.div 
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        exit={{ opacity: 0 }}
+        onClick={onClose}
+        className="absolute inset-0 bg-black/80 backdrop-blur-sm"
+      />
+      
+      <motion.div 
+        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.9, y: 20 }}
+        className="relative w-full max-w-2xl bg-[#0a0a0a] border border-white/10 rounded-[2.5rem] overflow-hidden shadow-2xl"
+      >
+        {/* Modal Header */}
+        <div className="p-8 border-b border-white/5 bg-white/[0.02] flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <div className="p-3 rounded-2xl bg-primary/10 text-primary">
+              <Plus className="w-6 h-6" />
+            </div>
+            <div>
+              <h2 className="text-xl font-black uppercase tracking-tight">Create New Policy</h2>
+              <div className="flex items-center gap-2 mt-1">
+                {[1, 2, 3].map(i => (
+                  <div 
+                    key={i} 
+                    className={cn(
+                      "h-1 rounded-full transition-all",
+                      step === i ? "w-8 bg-primary" : 
+                      step > i ? "w-4 bg-primary/40" : "w-4 bg-white/10"
+                    )} 
+                  />
+                ))}
+                <span className="text-[10px] font-black text-muted uppercase tracking-widest ml-2">Step {step} of 3</span>
+              </div>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-2 hover:bg-white/5 rounded-xl transition-colors">
+            <XCircle className="w-6 h-6 text-muted" />
+          </button>
+        </div>
+
+        {/* Modal Body */}
+        <div className="p-8 min-h-[400px]">
+          <AnimatePresence mode="wait">
+            {step === 1 && (
+              <motion.div
+                key="step1"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className="space-y-6"
+              >
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-muted uppercase tracking-widest ml-1">Policy Name</label>
+                  <input 
+                    type="text" 
+                    value={formData.name}
+                    onChange={e => setFormData({ ...formData, name: e.target.value })}
+                    placeholder="e.g., Executive Laptop Protection"
+                    className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-sm focus:outline-none focus:border-primary transition-all"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <label className="text-[10px] font-black text-muted uppercase tracking-widest ml-1">Description</label>
+                  <textarea 
+                    value={formData.description}
+                    onChange={e => setFormData({ ...formData, description: e.target.value })}
+                    placeholder="Describe the purpose and scope of this policy..."
+                    className="w-full bg-white/5 border border-white/10 rounded-2xl px-6 py-4 text-sm focus:outline-none focus:border-primary transition-all min-h-[120px] resize-none"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-muted uppercase tracking-widest ml-1">Target Type</label>
+                    <div className="flex gap-2 p-1 bg-white/5 rounded-xl">
+                      {['Workstation', 'Server', 'Global'].map(t => (
+                        <button
+                          key={t}
+                          onClick={() => setFormData({ ...formData, type: t as any })}
+                          className={cn(
+                            "flex-grow py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all",
+                            formData.type === t ? "bg-primary text-white shadow-lg shadow-primary/20" : "text-muted hover:text-white"
+                          )}
+                        >
+                          {t}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <label className="text-[10px] font-black text-muted uppercase tracking-widest ml-1">Initial Status</label>
+                    <div className="flex gap-2 p-1 bg-white/5 rounded-xl">
+                      {['Draft', 'Testing', 'Active'].map(s => (
+                        <button
+                          key={s}
+                          onClick={() => setFormData({ ...formData, status: s as any })}
+                          className={cn(
+                            "flex-grow py-2 rounded-lg text-[10px] font-black uppercase tracking-widest transition-all",
+                            formData.status === s ? "bg-primary text-white shadow-lg shadow-primary/20" : "text-muted hover:text-white"
+                          )}
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+
+            {step === 2 && (
+              <motion.div
+                key="step2"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className="space-y-4"
+              >
+                <div className="text-[10px] font-black text-muted uppercase tracking-widest mb-4 ml-1">Configure Protection Modules</div>
+                {[
+                  { id: 'antiMalware', label: 'Anti-Malware', icon: Shield, desc: 'Real-time scanning and heuristic analysis' },
+                  { id: 'firewall', label: 'Network Firewall', icon: Lock, desc: 'Inbound/Outbound traffic control' },
+                  { id: 'edr', label: 'EDR / XDR', icon: Zap, desc: 'Behavioral detection and response' },
+                  { id: 'deviceControl', label: 'Device Control', icon: Smartphone, desc: 'USB and peripheral access management' },
+                  { id: 'webProtection', label: 'Web Protection', icon: Globe, desc: 'URL filtering and phishing defense' },
+                ].map(mod => (
+                  <div 
+                    key={mod.id} 
+                    onClick={() => setFormData({
+                      ...formData,
+                      settings: { ...formData.settings, [mod.id]: !formData.settings[mod.id as keyof typeof formData.settings] }
+                    })}
+                    className={cn(
+                      "flex items-center justify-between p-4 rounded-2xl border transition-all cursor-pointer group",
+                      formData.settings[mod.id as keyof typeof formData.settings] 
+                        ? "bg-primary/5 border-primary/30" 
+                        : "bg-white/[0.02] border-white/5 hover:bg-white/[0.04]"
+                    )}
+                  >
+                    <div className="flex items-center gap-4">
+                      <div className={cn(
+                        "p-2.5 rounded-xl transition-colors",
+                        formData.settings[mod.id as keyof typeof formData.settings] ? "bg-primary text-white" : "bg-white/5 text-muted"
+                      )}>
+                        <mod.icon className="w-5 h-5" />
+                      </div>
+                      <div>
+                        <div className="text-sm font-black uppercase tracking-tight">{mod.label}</div>
+                        <div className="text-[10px] text-muted font-bold">{mod.desc}</div>
+                      </div>
+                    </div>
+                    <div className={cn(
+                      "w-10 h-5 rounded-full relative transition-all",
+                      formData.settings[mod.id as keyof typeof formData.settings] ? "bg-primary" : "bg-white/10"
+                    )}>
+                      <div className={cn(
+                        "absolute top-1 w-3 h-3 rounded-full bg-white transition-all",
+                        formData.settings[mod.id as keyof typeof formData.settings] ? "left-6" : "left-1"
+                      )} />
+                    </div>
+                  </div>
+                ))}
+              </motion.div>
+            )}
+
+            {step === 3 && (
+              <motion.div
+                key="step3"
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                className="space-y-8"
+              >
+                <div className="p-8 rounded-3xl bg-primary/5 border border-primary/20 text-center">
+                  <div className="w-20 h-20 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-6">
+                    <ShieldCheck className="w-10 h-10 text-primary" />
+                  </div>
+                  <h3 className="text-2xl font-black uppercase tracking-tight mb-2">Ready to Deploy</h3>
+                  <p className="text-sm text-muted max-w-sm mx-auto">Review your policy configuration. Once created, it will be available for assignment to endpoint groups.</p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-8">
+                  <div className="space-y-4">
+                    <h4 className="text-[10px] font-black text-muted uppercase tracking-widest ml-1">Policy Overview</h4>
+                    <div className="space-y-2">
+                      <div className="flex justify-between text-xs">
+                        <span className="text-muted">Name:</span>
+                        <span className="font-bold text-white">{formData.name}</span>
+                      </div>
+                      <div className="flex justify-between text-xs">
+                        <span className="text-muted">Type:</span>
+                        <span className="font-bold text-primary uppercase">{formData.type}</span>
+                      </div>
+                      <div className="flex justify-between text-xs">
+                        <span className="text-muted">Status:</span>
+                        <span className="font-bold text-accent uppercase">{formData.status}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-4">
+                    <h4 className="text-[10px] font-black text-muted uppercase tracking-widest ml-1">Active Modules</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {Object.entries(formData.settings).filter(([_, v]) => v).map(([k]) => (
+                        <span key={k} className="px-2 py-1 rounded-lg bg-white/5 border border-white/10 text-[8px] font-black text-muted uppercase tracking-widest">
+                          {k.replace(/([A-Z])/g, ' $1')}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
+        {/* Modal Footer */}
+        <div className="p-8 border-t border-white/5 bg-white/[0.02] flex justify-between items-center">
+          <button 
+            onClick={step === 1 ? onClose : handleBack}
+            className="px-6 py-3 rounded-2xl text-xs font-black uppercase tracking-widest text-muted hover:text-white hover:bg-white/5 transition-all"
+          >
+            {step === 1 ? 'Cancel' : 'Back'}
+          </button>
+          
+          {step < 3 ? (
+            <button 
+              onClick={handleNext}
+              disabled={step === 1 && !isStep1Valid}
+              className={cn(
+                "px-8 py-3 bg-primary text-white rounded-2xl text-xs font-black uppercase tracking-widest transition-all flex items-center gap-2 shadow-xl shadow-primary/20",
+                step === 1 && !isStep1Valid ? "opacity-50 cursor-not-allowed" : "hover:bg-primary/80"
+              )}
+            >
+              Continue
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          ) : (
+            <button 
+              onClick={() => onCreate(formData)}
+              className="px-10 py-3 bg-primary text-white rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-primary/80 transition-all shadow-xl shadow-primary/20"
+            >
+              Create Policy
+            </button>
+          )}
+        </div>
+      </motion.div>
     </div>
   );
 }

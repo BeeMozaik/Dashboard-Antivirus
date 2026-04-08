@@ -46,10 +46,29 @@ export interface Policy {
   assignedEndpoints: number;
   settings: {
     antiMalware: boolean;
+    antiMalwareSensitivity: 'Low' | 'Medium' | 'High' | 'Aggressive';
+    realTimeScan: boolean;
+    heuristicAnalysis: boolean;
+    
     firewall: boolean;
+    firewallStealthMode: boolean;
+    blockIncoming: boolean;
+    allowCommonPorts: boolean;
+    
     edr: boolean;
+    behavioralMonitoring: boolean;
+    processIsolation: boolean;
+    networkSandboxing: boolean;
+    
     deviceControl: boolean;
+    blockUsb: boolean;
+    readOnlyUsb: boolean;
+    allowEncryptedOnly: boolean;
+    
     webProtection: boolean;
+    phishingProtection: boolean;
+    maliciousUrlBlocking: boolean;
+    downloadScanning: boolean;
   };
 }
 
@@ -63,6 +82,7 @@ interface AppContextType {
   addPipeline: (pipeline: Omit<Pipeline, 'id'>) => void;
   togglePipeline: (id: string) => void;
   updatePolicy: (id: string, updates: Partial<Policy>) => void;
+  createPolicy: (policy: Omit<Policy, 'id' | 'lastModified' | 'assignedEndpoints'>) => void;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -98,7 +118,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       status: 'Active',
       lastModified: '2026-04-01',
       assignedEndpoints: 124,
-      settings: { antiMalware: true, firewall: true, edr: true, deviceControl: false, webProtection: true }
+      settings: { 
+        antiMalware: true, 
+        antiMalwareSensitivity: 'High',
+        realTimeScan: true,
+        heuristicAnalysis: true,
+        firewall: true, 
+        firewallStealthMode: true,
+        blockIncoming: false,
+        allowCommonPorts: true,
+        edr: true, 
+        behavioralMonitoring: true,
+        processIsolation: false,
+        networkSandboxing: true,
+        deviceControl: false, 
+        blockUsb: false,
+        readOnlyUsb: true,
+        allowEncryptedOnly: true,
+        webProtection: true,
+        phishingProtection: true,
+        maliciousUrlBlocking: true,
+        downloadScanning: true
+      }
     },
     { 
       id: 'POL-02', 
@@ -108,7 +149,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       status: 'Active',
       lastModified: '2026-03-15',
       assignedEndpoints: 12,
-      settings: { antiMalware: true, firewall: true, edr: true, deviceControl: true, webProtection: false }
+      settings: { 
+        antiMalware: true, 
+        antiMalwareSensitivity: 'Aggressive',
+        realTimeScan: true,
+        heuristicAnalysis: true,
+        firewall: true, 
+        firewallStealthMode: true,
+        blockIncoming: true,
+        allowCommonPorts: false,
+        edr: true, 
+        behavioralMonitoring: true,
+        processIsolation: true,
+        networkSandboxing: true,
+        deviceControl: true, 
+        blockUsb: true,
+        readOnlyUsb: false,
+        allowEncryptedOnly: true,
+        webProtection: false,
+        phishingProtection: false,
+        maliciousUrlBlocking: false,
+        downloadScanning: false
+      }
     },
     { 
       id: 'POL-03', 
@@ -118,7 +180,28 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       status: 'Testing',
       lastModified: '2026-04-05',
       assignedEndpoints: 5,
-      settings: { antiMalware: true, firewall: false, edr: true, deviceControl: false, webProtection: false }
+      settings: { 
+        antiMalware: true, 
+        antiMalwareSensitivity: 'Low',
+        realTimeScan: true,
+        heuristicAnalysis: false,
+        firewall: false, 
+        firewallStealthMode: false,
+        blockIncoming: false,
+        allowCommonPorts: true,
+        edr: true, 
+        behavioralMonitoring: false,
+        processIsolation: false,
+        networkSandboxing: false,
+        deviceControl: false, 
+        blockUsb: false,
+        readOnlyUsb: false,
+        allowEncryptedOnly: false,
+        webProtection: false,
+        phishingProtection: false,
+        maliciousUrlBlocking: false,
+        downloadScanning: false
+      }
     },
   ]);
 
@@ -143,8 +226,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setPolicies(prev => prev.map(p => p.id === id ? { ...p, ...updates } : p));
   };
 
+  const createPolicy = (policy: Omit<Policy, 'id' | 'lastModified' | 'assignedEndpoints'>) => {
+    const newPolicy: Policy = {
+      ...policy,
+      id: `POL-0${policies.length + 1}`,
+      lastModified: new Date().toISOString().split('T')[0],
+      assignedEndpoints: 0
+    };
+    setPolicies(prev => [...prev, newPolicy]);
+  };
+
   return (
-    <AppContext.Provider value={{ incidents, endpoints, pipelines, policies, resolveIncident, isolateEndpoint, addPipeline, togglePipeline, updatePolicy }}>
+    <AppContext.Provider value={{ incidents, endpoints, pipelines, policies, resolveIncident, isolateEndpoint, addPipeline, togglePipeline, updatePolicy, createPolicy }}>
       {children}
     </AppContext.Provider>
   );

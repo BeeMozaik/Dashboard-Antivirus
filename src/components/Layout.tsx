@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { Shield, Menu, X, ChevronRight, Github, Twitter, Linkedin } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { cn } from '@/src/lib/utils';
+import Logo from './Logo';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -25,9 +26,7 @@ export default function Layout({ children }: LayoutProps) {
           <div className="flex justify-between h-20 items-center">
             <div className="flex items-center gap-2">
               <Link to="/" className="flex items-center gap-2 group">
-                <div className="w-10 h-10 bg-primary rounded-lg flex items-center justify-center group-hover:neon-glow transition-all duration-300">
-                  <Shield className="text-white w-6 h-6" />
-                </div>
+                <Logo size={40} className="group-hover:neon-glow transition-all duration-300" />
                 <span className="text-2xl font-bold tracking-tighter uppercase">Kurohitsu</span>
               </Link>
             </div>
@@ -83,7 +82,7 @@ export default function Layout({ children }: LayoutProps) {
           <div className="grid grid-cols-1 md:grid-cols-4 gap-12">
             <div className="space-y-6">
               <div className="flex items-center gap-2">
-                <Shield className="text-primary w-6 h-6" />
+                <Logo size={32} />
                 <span className="text-xl font-bold tracking-tighter uppercase">Kurohitsu</span>
               </div>
               <p className="text-muted text-sm leading-relaxed">

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { cn } from '@/src/lib/utils';
+import Logo from '../components/Logo';
 
 export default function IncidentDetail() {
   const { id } = useParams();
@@ -48,10 +49,8 @@ export default function IncidentDetail() {
       {/* Sidebar (Reused from Dashboard for consistency) */}
       <aside className="w-64 border-r border-white/5 flex flex-col bg-black/40 backdrop-blur-xl shrink-0">
         <div className="p-6 border-b border-white/5">
-          <Link to="/" className="flex items-center gap-3">
-            <div className="w-8 h-8 bg-primary rounded flex items-center justify-center">
-              <Shield className="w-5 h-5 text-white" />
-            </div>
+          <Link to="/" className="flex items-center gap-3 group">
+            <Logo size={32} className="group-hover:neon-glow transition-all duration-300" />
             <span className="text-xl font-black tracking-tighter uppercase">Kurohitsu</span>
           </Link>
         </div>

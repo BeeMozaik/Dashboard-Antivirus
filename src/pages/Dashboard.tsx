@@ -7,7 +7,7 @@ import {
   Target, Zap, Lock, Terminal, Filter,
   ChevronDown, MoreVertical, ExternalLink,
   Radar, Fingerprint, Database, Cpu, ArrowUpRight, ArrowDownRight,
-  ShieldAlert, ShieldCheck, ShieldX, Info,
+  ShieldAlert, ShieldCheck, ShieldX, Info, RotateCcw,
   ChevronRight, MoreHorizontal, Download, Share2, X
 } from 'lucide-react';
 import { 
@@ -47,6 +47,18 @@ const attackVectorData = [
 export default function Dashboard() {
   const { incidents, endpoints } = useAppContext();
   const [selectedStat, setSelectedStat] = React.useState<string | null>(null);
+  const [isAuditing, setIsAuditing] = React.useState(false);
+  const [showPostureDetail, setShowPostureDetail] = React.useState(false);
+  const [postureScore, setPostureScore] = React.useState(84);
+
+  const runAudit = () => {
+    setIsAuditing(true);
+    // Simulate audit process
+    setTimeout(() => {
+      setIsAuditing(false);
+      setPostureScore(prev => Math.min(prev + Math.floor(Math.random() * 5), 100));
+    }, 3000);
+  };
 
   const criticalIncidents = incidents.filter(i => i.severity === 'Critical' && i.status !== 'Resolved');
   const onlineEndpoints = endpoints.filter(e => e.status === 'Online');
@@ -177,33 +189,87 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <div className="p-8 rounded-3xl border border-white/5 bg-white/[0.02] flex flex-col">
-              <h3 className="text-xl font-black uppercase tracking-tight mb-8">Security Posture</h3>
+            <div className="p-8 rounded-3xl border border-white/5 bg-white/[0.02] flex flex-col group/posture">
+              <div className="flex justify-between items-center mb-8">
+                <h3 className="text-xl font-black uppercase tracking-tight">Security Posture</h3>
+                <button 
+                  onClick={() => setShowPostureDetail(true)}
+                  className="p-2 rounded-xl bg-white/5 text-muted hover:text-primary transition-all"
+                >
+                  <Info className="w-4 h-4" />
+                </button>
+              </div>
               <div className="flex-grow flex flex-col items-center justify-center relative">
-                <div className="relative w-48 h-48">
-                  <svg className="w-full h-full -rotate-90">
+                <div 
+                  className="relative w-48 h-48 cursor-pointer group/gauge"
+                  onClick={() => setShowPostureDetail(true)}
+                >
+                  <div className="absolute inset-0 bg-primary/5 blur-3xl rounded-full scale-0 group-hover/gauge:scale-100 transition-transform duration-500" />
+                  <svg className="w-full h-full -rotate-90 relative z-10">
                     <circle cx="96" cy="96" r="88" stroke="currentColor" strokeWidth="12" fill="transparent" className="text-white/5" />
-                    <circle cx="96" cy="96" r="88" stroke="currentColor" strokeWidth="12" fill="transparent" strokeDasharray={552} strokeDashoffset={552 * (1 - 0.84)} className="text-primary" strokeLinecap="round" />
+                    <motion.circle 
+                      cx="96" 
+                      cy="96" 
+                      r="88" 
+                      stroke="currentColor" 
+                      strokeWidth="12" 
+                      fill="transparent" 
+                      initial={{ strokeDashoffset: 552 }}
+                      animate={{ strokeDashoffset: 552 * (1 - postureScore / 100) }}
+                      transition={{ duration: 1.5, ease: "easeOut" }}
+                      strokeDasharray={552} 
+                      className="text-primary" 
+                      strokeLinecap="round" 
+                    />
                   </svg>
-                  <div className="absolute inset-0 flex flex-col items-center justify-center">
-                    <div className="text-5xl font-black tracking-tighter">84</div>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
+                    <motion.div 
+                      key={postureScore}
+                      initial={{ scale: 0.8, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      className="text-5xl font-black tracking-tighter"
+                    >
+                      {postureScore}
+                    </motion.div>
                     <div className="text-[10px] text-muted uppercase font-black tracking-widest">Score</div>
                   </div>
                 </div>
                 <div className="mt-8 grid grid-cols-2 gap-4 w-full">
-                  <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
+                  <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 text-center hover:border-green-500/30 transition-colors cursor-help">
                     <div className="text-xl font-black text-green-500">92%</div>
                     <div className="text-[8px] text-muted uppercase font-black tracking-widest">Compliance</div>
                   </div>
-                  <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 text-center">
+                  <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5 text-center hover:border-danger/30 transition-colors cursor-help">
                     <div className="text-xl font-black text-danger">12</div>
                     <div className="text-[8px] text-muted uppercase font-black tracking-widest">Vulnerabilities</div>
                   </div>
                 </div>
               </div>
-              <button className="mt-8 w-full py-3 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-white/10 transition-all flex items-center justify-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-green-500" />
-                Run Security Audit
+              <button 
+                onClick={runAudit}
+                disabled={isAuditing}
+                className={cn(
+                  "mt-8 w-full py-3 bg-white/5 border border-white/10 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all flex items-center justify-center gap-2 overflow-hidden relative",
+                  isAuditing ? "cursor-wait" : "hover:bg-white/10"
+                )}
+              >
+                {isAuditing ? (
+                  <>
+                    <motion.div 
+                      className="absolute inset-0 bg-primary/10"
+                      initial={{ x: "-100%" }}
+                      animate={{ x: "100%" }}
+                      transition={{ repeat: Infinity, duration: 1.5, ease: "linear" }}
+                    />
+                    <RotateCcw className="w-4 h-4 text-primary animate-spin" />
+                    <span>Auditing System...</span>
+                  </>
+                ) : (
+                  <>
+                    <ShieldCheck className="w-4 h-4 text-green-500" />
+                    <span>Run Security Audit</span>
+                  </>
+                )}
               </button>
             </div>
           </div>
@@ -327,6 +393,102 @@ export default function Dashboard() {
                 </div>
               </motion.div>
             </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Posture Detail Modal */}
+        <AnimatePresence>
+          {showPostureDetail && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
+              <motion.div 
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                onClick={() => setShowPostureDetail(false)}
+                className="absolute inset-0 bg-black/80 backdrop-blur-md"
+              />
+              <motion.div 
+                initial={{ opacity: 0, scale: 0.9, y: 20 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.9, y: 20 }}
+                className="relative w-full max-w-2xl bg-[#0a0a0a] border border-white/10 rounded-[2.5rem] overflow-hidden shadow-2xl"
+              >
+                <div className="p-8 border-b border-white/5 bg-white/[0.02] flex items-center justify-between">
+                  <div className="flex items-center gap-4">
+                    <div className="p-3 rounded-2xl bg-primary/10 text-primary">
+                      <ShieldCheck className="w-6 h-6" />
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-black uppercase tracking-tight">Security Posture Analysis</h2>
+                      <p className="text-[10px] text-muted uppercase font-bold tracking-widest mt-1">Detailed breakdown of enterprise defense score</p>
+                    </div>
+                  </div>
+                  <button onClick={() => setShowPostureDetail(false)} className="p-2 hover:bg-white/5 rounded-xl transition-colors">
+                    <X className="w-6 h-6 text-muted" />
+                  </button>
+                </div>
+
+                <div className="p-8 space-y-8">
+                  <div className="grid grid-cols-2 gap-6">
+                    {[
+                      { label: 'Endpoint Security', score: 92, icon: Cpu, color: 'text-green-500' },
+                      { label: 'Network Defense', score: 78, icon: Globe, color: 'text-primary' },
+                      { label: 'Identity & Access', score: 85, icon: Fingerprint, color: 'text-accent' },
+                      { label: 'Data Protection', score: 81, icon: Database, color: 'text-blue-500' },
+                    ].map((item, i) => (
+                      <div key={i} className="p-6 rounded-3xl bg-white/[0.02] border border-white/5">
+                        <div className="flex justify-between items-start mb-4">
+                          <div className={cn("p-2 rounded-xl bg-white/5", item.color)}>
+                            <item.icon className="w-4 h-4" />
+                          </div>
+                          <span className="text-lg font-black tracking-tighter">{item.score}</span>
+                        </div>
+                        <div className="text-[10px] font-black uppercase tracking-widest text-muted mb-3">{item.label}</div>
+                        <div className="h-1.5 bg-white/5 rounded-full overflow-hidden">
+                          <motion.div 
+                            initial={{ width: 0 }}
+                            animate={{ width: `${item.score}%` }}
+                            transition={{ duration: 1, delay: i * 0.1 }}
+                            className={cn("h-full", 
+                              item.score > 90 ? "bg-green-500" : 
+                              item.score > 80 ? "bg-primary" : "bg-accent"
+                            )}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="p-6 rounded-3xl bg-primary/5 border border-primary/20">
+                    <h4 className="text-sm font-black uppercase tracking-tight mb-4 flex items-center gap-2">
+                      <Zap className="w-4 h-4 text-primary" />
+                      Top Recommendations
+                    </h4>
+                    <div className="space-y-3">
+                      {[
+                        'Enable MFA for 12 unprivileged accounts',
+                        'Isolate 3 endpoints with critical vulnerabilities',
+                        'Update firewall rules for legacy VLAN-4'
+                      ].map((rec, i) => (
+                        <div key={i} className="flex items-center gap-3 text-xs text-muted">
+                          <div className="w-1.5 h-1.5 rounded-full bg-primary shrink-0" />
+                          {rec}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-8 border-t border-white/5 bg-white/[0.02] flex justify-end">
+                  <button 
+                    onClick={() => setShowPostureDetail(false)}
+                    className="px-8 py-3 bg-primary text-white rounded-2xl text-xs font-black uppercase tracking-widest hover:bg-primary/80 transition-all shadow-xl shadow-primary/20"
+                  >
+                    Close Analysis
+                  </button>
+                </div>
+              </motion.div>
+            </div>
           )}
         </AnimatePresence>
       </main>
